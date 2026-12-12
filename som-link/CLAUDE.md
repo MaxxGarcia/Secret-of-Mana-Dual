@@ -537,6 +537,42 @@ Neither is RetroArch. Since Dec 4 the app's own transport runs in the tests too:
   - **MAP's arrow (both apps since 0.7):** while SHOW ON MAP is on (pref `hintMap` = the step; 0.7-0.11: once the hint was read, with no way off), a green arrow off the leader and a green outline on the spot. Off the step's map it points to the door onto the shortest route (`hint.route`, BFS over the door graph); on it, to the person (a record present now) or trigger cell whose event would raise the step's flag now (`hint.raises`, 0.4: the event's IFs on the flags followed, a question's gotos all tried; if none would, any present whose event writes the flag). No route (Flammie, the cannon): no arrow.
   - **Trigger cells** are read from both layers' maps in WRAM (values from the header's trigger base up), as `tests/warp.py` does.
   - **Settings:** STORY HINTS turns it all off.
+- **The end card (0.32 / Dual 0.44, both apps; a tester: the ending card "didn't trigger"; the user: "the ending card is a
+  DUAL thing, with the gameplay states, data, and signable field"):** the Dual Playbook's end report
+  (`05-standard-features.md`, "End report"), as Portrait of Ruin Dual 0.16's. No build before had one, so nothing could
+  trigger. `app.js`, "THE END":
+  - **When:** no flag of the game's lasts through the ending, so it is where the game is (`endingNow`): the Mana Beast's
+    room (0x0FD) once the Fortress's counter 4E (`$CF4E`) is 9 (his death; the flight over the world follows there), or
+    one of the montage's 17 maps (0x065-0x06C, 0x092-0x099, 0x0B4; no door in any map's triggers leads to them, only the
+    ending's events), the last of which (0x06B) holds "The End" until the game is reset. The game shows map 8 (black)
+    about 5 s between the flight and the montage, so the ending counts as on for 20 s after it was last seen, unless the
+    party is back in the player's hands.
+  - **What:** the whole screen. A header (THE END in gold, "The Mana Beast is defeated." or, from SETTINGS, "The run so
+    far."; "Playtest codes were used." in red where `N.devUsed()` says so). The numbers in a window, two tiles across: each
+    hero's name and level (a bar to 99), SPIRITS n/8, WEAPON ORBS n/64, GOLD, WEAPON SKILL % (every hero's 8 weapons to
+    8) and MAGIC % (the girl's and the sprite's 7 spirits each), and FORGED and PARTY EXP where there's room. WEAPON
+    SKILL and MAGIC have a faint gold frame: a tap opens their list (each weapon or spirit down, each hero across, the
+    level and a bar to 8; BACK). The game keeps no play time (only a frame count from power-on, never saved), so there's
+    none. Under them the signature field (56 high under 280, else a quarter of the screen, 60-84), with the date and the
+    time beside it on its row (on two lines where the field keeps 210 CSS px across, else three: the side panel), and
+    the buttons under both: CLEAR, SAVE, CARDS n, CLOSE (signed cards: PREV, BACK, NEXT).
+  - **The numbers are taken when the card opens and kept.** About 16 s into "The End" the game puts code over
+    `$CC00`-`$CFFF` (the names, the gold, the bag, the flags, the orbs), as the title has there. `liveNumbers` takes the
+    game's only once the names' and flags' own blocks are back since the page's look last jumped (`coldNow`: the bag's
+    read marks their pages fresh too, and a first test took zeros for the names and the spirits in the Link's mode),
+    only in the field (a map with a leader: at power-on memory is zeros, which pass the next rule), and only while
+    every flag byte is 0-15 and every orb count 8 or less (so in all 118 play states, never then); else the last whole
+    reading (`endBase`, kept once a second), else none yet ("-" on the tiles). A card with none or with kept ones takes
+    the game's at the first poll that can read them, until it is saved.
+  - **SAVE** keeps the card and its strokes (normalised 0-1) in `localStorage` `soml.hall`, newest first, 30 at most;
+    the field's frame turns gold and takes no more strokes. **CLEAR** wipes the field. **CLOSE** holds the card shut
+    until this ending is over. Once it is over the card closes by itself unless it is signed and not saved, or the
+    signed cards are up. **SETTINGS' END CARD** (after an ending, `soml.ended`, or with a card kept) opens the card again
+    with the file's numbers as they stand ("The run so far."), and from it the signed cards.
+  - **The Dual on one screen:** the card opening at the ending slides the Link panel in (`N.panel(true)` where
+    `N.panelOn()`), and out again with it.
+  - Tests: `__som.end()` (the state, the layout as drawn: `box.sig`, `date`, `dateLines`, `buttons`, `tiles`, `list`,
+    `head`, `frame`, `css`), `endOpen(manual)`, `endHall()`, `endReset()`; `..\som-dual\tests\endcard.py`.
 - **Hooks for tests:** `window.__som` (`S`, `fight`, `set` (`tab`, `zoom`, `lives`, `remap` (MAP built again now), ...), `info`, `actors`, `clearErr`, `shop` and `logo`/`logoPixels` (0.13), `found` and `foundCard` (0.16: the card's lines as drawn), `peek(a, n)` (0.16: the page's copy of memory), and `info()`'s `chest`, `stale`, `cold`, `lookAt` and `gold` (0.16); 0.17: `misses()` (each monster's last MISS, where they come from, the hot set), `ai()` (each hero's setting, the grids drawn), `drawn().miss`, `drawn().map`, `drawn().mapParty`, `set('miss', [k, kind])` and `set('missMs', ms)`), `window.__somStates` and `window.__somHint` (`open`, `reveal`, `forget`, `showMap`, `where` (a button's middle in window pixels, for a real tap; 0.12), `state`).
 - **Errors while drawing:** `frame()` paints them for the player to report, so a test never sees a page error; since 0.9
   `info().drawErr` holds the last one and `page_live.py` fails on it.
@@ -550,8 +586,14 @@ Neither is RetroArch. Since Dec 4 the app's own transport runs in the tests too:
 - **Words on the page:** the game's font has no `+` (that's why GEAR says "forged" and "found"). Keep the words to letters, digits and `. , / ' : - % ! & ?`.
 
 ## Device status
-- **0.31 (2026-12-11): built, not on a device** (the Duo has 0.28; not installed without the user's word; not on
-  GitHub). The page as Dual 0.43 has it: the fight card follows the Dual's ENEMY HP (the fight card's "Where the host
+- **0.32 (2026-12-12): built, not on a device, not pushed.** The end card ("The end card", above), the same page as
+  Dual 0.44. 175,419 bytes, SHA-256 `e24d04a3...`, with its source zip. Checked on the PC: `..\som-dual\tests\endcard.py`
+  (its Link part: the card opening in the montage, its numbers, kept through "The End"), `page_live.py --link` and in
+  the Dual's mode, `runtour.py`, `targets.py`, `hppage.py`; the ROM check. `textfit.py` not run (the user's standing
+  word).
+  - **RetroArch must show:** the card at the ending (the reads at RetroArch's pace: it waits for the names' block).
+- **0.31 (2026-12-11): on GitHub with Dual 0.43 (release v0.43, Dec 11, Latest; the user: "Push to github").** Built,
+  not on a device (the Duo has 0.28; not installed without the user's word). The page as Dual 0.43 has it: the fight card follows the Dual's ENEMY HP (the fight card's "Where the host
   draws HP itself"); in the Link nothing changes but the version (no `N.enemyHp`). 167,227 bytes, SHA-256
   `740d046e...`, with its source zip. Checked on the PC: see the Dual's 0.43 entry (`hppage.py`'s Link part,
   `page_live.py --link`, `misspage.py link`, `targets.py`); the APK's page byte for byte the page's. `textfit.py` not
