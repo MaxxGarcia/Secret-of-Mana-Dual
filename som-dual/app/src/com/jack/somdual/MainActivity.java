@@ -662,7 +662,7 @@ public class MainActivity extends Activity {
             rebindTarget = -1;
             swallowUp = code;
             // The SELECT key clears the slot instead of binding to it (SELECT's own row still takes it as a plain bind).
-            if (binds.button(code) == Sfc.SELECT_IDX && idx != Sfc.SELECT_IDX) binds.clear(code, idx);
+            if (binds.button(code) == Sfc.SELECT_IDX && idx != Sfc.SELECT_IDX) binds.clear(idx);
             else binds.assign(code, idx);
             prefs.edit().putString("keyBinds", binds.save()).apply();
             evalMenu("window.onRebind&&onRebind(" + idx + ")");
@@ -1520,16 +1520,14 @@ public class MainActivity extends Activity {
         /** The combo a key makes while the COMBO KEY is held, or -1. */
         int comboOf(int code) { return code == hotkey ? -1 : combo.get(code, -1); }
 
-        /** Empties a slot: the keys of idx that are of the pressed key's kind (the pad's, or the keyboard's), the same split
-         *  assign() keeps. The COMBO KEY has one key, so it goes whichever kind. Cleared, it turns every combo off (they are
-         *  kept, and come back with a new one). */
-        void clear(int code, int idx) {
+        /** Empties a row: every key it has, the pad's and the keyboard's, as the menu lists them. The COMBO KEY row's one
+         *  key goes too, and cleared it turns every combo off (they are kept, and come back with a new one). */
+        void clear(int idx) {
             if (idx == Sfc.COMBO_KEY) { hotkey = NO_KEY; return; }
-            boolean pad = isPadKey(code);
             android.util.SparseIntArray from = idx >= Sfc.COMBO_FIRST ? combo : map;
             int which = idx >= Sfc.COMBO_FIRST ? idx - Sfc.COMBO_FIRST : idx;
             for (int i = from.size() - 1; i >= 0; i--)
-                if (from.valueAt(i) == which && isPadKey(from.keyAt(i)) == pad) from.removeAt(i);
+                if (from.valueAt(i) == which) from.removeAt(i);
         }
 
         void assign(int code, int idx) {
