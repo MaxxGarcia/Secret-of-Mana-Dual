@@ -661,9 +661,7 @@ public class MainActivity extends Activity {
             int idx = rebindTarget;
             rebindTarget = -1;
             swallowUp = code;
-            // The SELECT key clears the slot instead of binding to it (SELECT's own row still takes it as a plain bind).
-            if (binds.button(code) == Sfc.SELECT_IDX && idx != Sfc.SELECT_IDX) binds.clear(idx);
-            else binds.assign(code, idx);
+            binds.applyRebind(code, idx);
             prefs.edit().putString("keyBinds", binds.save()).apply();
             evalMenu("window.onRebind&&onRebind(" + idx + ")");
             return true;
@@ -1519,6 +1517,14 @@ public class MainActivity extends Activity {
 
         /** The combo a key makes while the COMBO KEY is held, or -1. */
         int comboOf(int code) { return code == hotkey ? -1 : combo.get(code, -1); }
+
+        /** A key pressed on a row that is waiting for a button: the key bound to SELECT clears the row instead of binding
+         *  to it. SELECT's own row still takes it as a plain bind, so SELECT can't be cleared (nothing would be left to
+         *  clear with). tests/binds runs this. */
+        void applyRebind(int code, int idx) {
+            if (button(code) == Sfc.SELECT_IDX && idx != Sfc.SELECT_IDX) clear(idx);
+            else assign(code, idx);
+        }
 
         /** Empties a row: every key it has, the pad's and the keyboard's, as the menu lists them. The COMBO KEY row's one
          *  key goes too, and cleared it turns every combo off (they are kept, and come back with a new one). */
