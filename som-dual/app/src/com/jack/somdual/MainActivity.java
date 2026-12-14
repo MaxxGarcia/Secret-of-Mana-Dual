@@ -661,7 +661,9 @@ public class MainActivity extends Activity {
             int idx = rebindTarget;
             rebindTarget = -1;
             swallowUp = code;
-            binds.assign(code, idx);
+            // The SELECT key clears the slot instead of binding to it (SELECT's own row still takes it as a plain bind).
+            if (binds.button(code) == Sfc.SELECT_IDX && idx != Sfc.SELECT_IDX) binds.clear(code, idx);
+            else binds.assign(code, idx);
             prefs.edit().putString("keyBinds", binds.save()).apply();
             evalMenu("window.onRebind&&onRebind(" + idx + ")");
             return true;
@@ -1445,6 +1447,7 @@ public class MainActivity extends Activity {
     /** keycode -> button index (Sfc.BUTTON_NAMES). Setting a key that's already used swaps the two. Since 0.23 also the
      *  combos: the COMBO KEY, and keycode -> combo (Sfc.C_*) for a key pressed while it is held. */
     static final class Binds {
+        static final int NO_KEY = -1;        // the COMBO KEY when cleared: no key code is negative
         final android.util.SparseIntArray map = new android.util.SparseIntArray();
         int hotkey;
         final android.util.SparseIntArray combo = new android.util.SparseIntArray();
@@ -1517,10 +1520,22 @@ public class MainActivity extends Activity {
         /** The combo a key makes while the COMBO KEY is held, or -1. */
         int comboOf(int code) { return code == hotkey ? -1 : combo.get(code, -1); }
 
+        /** Empties a slot: the keys of idx that are of the pressed key's kind (the pad's, or the keyboard's), the same split
+         *  assign() keeps. The COMBO KEY has one key, so it goes whichever kind. Cleared, it turns every combo off (they are
+         *  kept, and come back with a new one). */
+        void clear(int code, int idx) {
+            if (idx == Sfc.COMBO_KEY) { hotkey = NO_KEY; return; }
+            boolean pad = isPadKey(code);
+            android.util.SparseIntArray from = idx >= Sfc.COMBO_FIRST ? combo : map;
+            int which = idx >= Sfc.COMBO_FIRST ? idx - Sfc.COMBO_FIRST : idx;
+            for (int i = from.size() - 1; i >= 0; i--)
+                if (from.valueAt(i) == which && isPadKey(from.keyAt(i)) == pad) from.removeAt(i);
+        }
+
         void assign(int code, int idx) {
             if (idx == Sfc.COMBO_KEY) { hotkey = code; combo.delete(code); return; }
             if (idx >= Sfc.COMBO_FIRST) {
-                if (code == hotkey) return;                     // a combo is two keys
+                if (code == hotkey || hotkey == NO_KEY) return; // a combo is two keys
                 int c = idx - Sfc.COMBO_FIRST, was = combo.get(code, -1);
                 if (was == c) return;
                 List<Integer> old = new ArrayList<Integer>();
@@ -1574,14 +1589,16 @@ public class MainActivity extends Activity {
                 JSONObject h = new JSONObject();
                 h.put("name", "COMBO KEY");
                 h.put("head", "COMBOS");
-                h.put("keys", new JSONArray().put(keyName(hotkey)));
+                JSONArray hk = new JSONArray();
+                if (hotkey != NO_KEY) hk.put(keyName(hotkey));
+                h.put("keys", hk);
                 a.put(h);
                 for (int c = 0; c < Sfc.COMBO_NAMES.length; c++) {
                     JSONObject o = new JSONObject();
                     o.put("name", Sfc.COMBO_NAMES[c]);
                     JSONArray keys = new JSONArray();
                     for (int i = 0; i < combo.size(); i++)
-                        if (combo.valueAt(i) == c && combo.keyAt(i) != hotkey) keys.put(keyName(hotkey) + " & " + keyName(combo.keyAt(i)));
+                        if (hotkey != NO_KEY && combo.valueAt(i) == c && combo.keyAt(i) != hotkey) keys.put(keyName(hotkey) + " & " + keyName(combo.keyAt(i)));
                     o.put("keys", keys);
                     a.put(o);
                 }

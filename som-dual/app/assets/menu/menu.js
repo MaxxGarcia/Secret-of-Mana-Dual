@@ -266,6 +266,8 @@
         rows.push({ head: 'HOLD THE COMBO KEY, THEN', note: true });
         rows.push({ head: 'PRESS THE OTHER SET KEY', note: true });
       }
+      rows.push({ head: 'TO CLEAR A ROW, PICK IT AND', note: true });
+      rows.push({ head: 'PRESS THE SELECT KEY', note: true });
       rows.push({ label: 'BACK TO DEFAULTS', fn: function () { H0.resetBinds(); loadBinds(); build(); toast('DEFAULTS RESTORED'); } });
       backRow();
     }

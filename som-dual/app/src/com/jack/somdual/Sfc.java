@@ -12,6 +12,8 @@ final class Sfc {
             "MENU", "FAST", "SAVE", "LOAD", "LINK PANEL" };
     static final int[] BUTTON_BITS = { UP, DOWN, LEFT, RIGHT, B, A, Y, X, L, R, SELECT, START };
     static final int MENU = 12, FAST = 13, SAVE = 14, LOAD = 15, PANEL = 16;
+    /** SELECT's binding index (its bit is SELECT): the key bound to it clears a slot in CONTROLLER BUTTONS. */
+    static final int SELECT_IDX = 10;
     /** Combos (0.23): the menu's rows after BUTTON_NAMES are the COMBO KEY (COMBO_KEY), then a row a combo (COMBO_FIRST +
      *  C_*): the key pressed while the COMBO KEY is held. */
     static final String[] COMBO_NAMES = { "SAVE SLOT 1", "LOAD SLOT 1", "REWIND", "FAST FORWARD" };
